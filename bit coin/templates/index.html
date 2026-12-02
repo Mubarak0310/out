@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BitGuard: Identifying Fraud Activity in Bitcoin using AI (ML)</title>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <!-- Plotly -->
+    <script src="https://cdn.plot.ly/plotly-2.27.0.min.js"></script>
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --panel-bg: rgba(255, 255, 255, 0.03);
+            --panel-border: rgba(0, 200, 255, 0.15);
+            --text-main: #ffffff;
+            --text-muted: #9fbcd6;
+            --accent-cyan: #00eaff;
+            --accent-purple: #6f00ff;
+            --accent-pink: #ff1493;
+
+            --safe: #4da3ff;
+            --low: #00e0c7;
+            --medium: #ffa41b;
+            --high: #ff2e63;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(circle at 15% 50%, rgba(0, 234, 255, 0.05), transparent 25%),
+                radial-gradient(circle at 85% 30%, rgba(111, 0, 255, 0.05), transparent 25%);
+            color: var(--text-main);
+            display: flex;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* ----- SIDEBAR ----- */
+        .sidebar {
+            width: 320px;
+            background: rgba(11, 15, 25, 0.8);
+            border-right: 1px solid rgba(0, 200, 255, 0.1);
+            backdrop-filter: blur(20px);
+            padding: 30px 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            height: 100vh;
+            position: fixed;
+            overflow-y: auto;
+            z-index: 10;
+        }
+
+        .sidebar h2 {
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 10px 0;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .metric-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 14px;
+            padding: 16px;
+            transition: all 0.25s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .metric-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 100%;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, transparent 100%);
+            pointer-events: none;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 25px rgba(0, 200, 255, 0.12);
+            border-color: rgba(0, 200, 255, 0.3);
+        }
+
+        .metric-title {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .metric-value {
+            font-size: 22px;
+            font-weight: 800;
+            margin-top: 6px;
+        }
+
+        .metric-sub {
+            color: var(--text-muted);
+            font-size: 13px;
+            font-weight: 400;
+        }
+
+        /* ----- MAIN CONTENT ----- */
+        .main-content {
+            margin-left: 320px;
+            flex: 1;
+            padding: 50px 80px;
+            max-width: 1600px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        h1 {
+            font-size: 52px;
+            font-weight: 800;
+            margin: 0;
+            background: linear-gradient(to right, #00f2fe 0%, #4facfe 50%, #6f00ff 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -2px;
+            animation: fadeIn 0.8s ease forwards;
+            text-shadow: 0px 0px 40px rgba(0, 242, 254, 0.4);
+        }
+
+        p.subtitle {
+            font-size: 18px;
+            color: var(--text-muted);
+            margin-top: 15px;
+            margin-bottom: 50px;
+            animation: fadeIn 1s ease forwards;
+            max-width: 800px;
+            line-height: 1.6;
+        }
+
+        /* ----- INPUTS ----- */
+        .control-panel {
+            background: var(--panel-bg);
+            border: 1px solid var(--panel-border);
+            border-radius: 16px;
+            padding: 24px;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: flex-end;
+            gap: 20px;
+            backdrop-filter: blur(10px);
+            animation: fadeIn 1.2s ease forwards;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            flex: 1;
+        }
+
+        .input-group label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        input[type="text"],
+        input[type="number"],
+        select {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            padding: 12px 16px;
+            border-radius: 10px;
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            transition: all 0.2s;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--accent-cyan);
+            box-shadow: 0 0 10px rgba(0, 234, 255, 0.2);
+        }
+
+        button.analyze-btn {
+            background: linear-gradient(90deg, #00c6ff, #7d2cff);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            padding: 14px 32px;
+            border-radius: 12px;
+            font-family: 'Inter', sans-serif;
+            font-size: 16px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            box-shadow: 0 4px 15px rgba(0, 200, 255, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        button.analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0, 200, 255, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+            border-color: rgba(255, 255, 255, 0.6);
+        }
+
+        button.analyze-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ----- RESULTS DASHBOARD ----- */
+        .results-container {
+            display: none;
+            flex-direction: column;
+            gap: 40px;
+            animation: slideUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+            flex: 1;
+            padding-bottom: 50px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 25px;
+        }
+
+        .stats-grid .metric-card {
+            text-align: center;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05) 0%, rgba(255, 255, 255, 0.01) 100%);
+            padding: 25px 15px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .stats-grid .metric-card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 0 15px 35px rgba(0, 200, 255, 0.2);
+            border-color: rgba(0, 200, 255, 0.5);
+        }
+
+        .stats-grid .metric-card .metric-value {
+            font-size: 28px;
+            font-weight: 900;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+        }
+
+        .stats-grid .metric-card .metric-sub {
+            margin-bottom: 12px;
+            font-size: 15px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.6);
+        }
+
+        .charts-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+        }
+
+        .chart-container {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, rgba(255, 255, 255, 0.01) 100%);
+            border: 1px solid var(--panel-border);
+            border-radius: 20px;
+            padding: 25px;
+            height: 420px;
+            position: relative;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .chart-container:hover {
+            border-color: rgba(0, 200, 255, 0.4);
+            box-shadow: 0 15px 40px rgba(0, 200, 255, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .chart-container.large {
+            grid-column: 1 / -1;
+            height: 700px;
+            /* Made the 3D graph much larger */
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chart-container.large>div {
+            flex: 1;
+            min-height: 0;
+        }
+
+        h3.section-title {
+            margin-top: 0;
+            margin-bottom: 25px;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            background: linear-gradient(90deg, #fff, #9fbcd6);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        /* Loader */
+        .loader-wrapper {
+            display: none;
+            justify-content: center;
+            align-items: center;
+            padding: 60px 0;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .loader {
+            width: 50px;
+            height: 50px;
+            border: 3px solid rgba(0, 234, 255, 0.1);
+            border-top-color: var(--accent-cyan);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        /* ----- ANIMATIONS ----- */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+
+            to {
+                opacity: 1;
+            }
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(0px);
+            }
+
+            50% {
+                transform: translateY(-15px);
+            }
+
+            100% {
+                transform: translateY(0px);
+            }
+        }
+
+        /* Initial Welcome State */
+        .initial-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            flex: 1;
+            text-align: center;
+            animation: fadeIn 1.5s ease forwards;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02) 0%, transparent 100%);
+            border: 1px dashed rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            margin-top: 10px;
+            padding: 80px 40px;
+            box-shadow: inset 0 0 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .hero-icon {
+            font-size: 80px;
+            margin-bottom: 20px;
+            filter: drop-shadow(0 0 30px rgba(0, 234, 255, 0.6));
+            animation: float 5s ease-in-out infinite;
+        }
+
+        .initial-state h2 {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--text-main);
+            margin: 0 0 15px 0;
+            background: linear-gradient(90deg, #fff, #00eaff);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: -1px;
+        }
+
+        .initial-state p {
+            font-size: 18px;
+            color: var(--text-muted);
+            max-width: 600px;
+            line-height: 1.6;
+        }
+
+        /* Utils */
+        .text-high {
+            color: var(--high);
+        }
+
+        .text-medium {
+            color: var(--medium);
+        }
+
+        .text-low {
+            color: var(--low);
+        }
+
+        .text-safe {
+            color: var(--safe);
+        }
+
+        /* Error Modal */
+        .error-msg {
+            background: rgba(255, 46, 99, 0.1);
+            border: 1px solid var(--high);
+            color: #fff;
+            padding: 16px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(255, 255, 255, 0.4);
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+        <h2>📊 Global Risk Overview</h2>
+        <div id="global-risk-cards">
+            <!-- Cards injected remotely -->
+        </div>
+        <div id="global-risk-chart" style="height: 300px; width: 100%;"></div>
+
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main-content">
+        <h1>Identifying Fraud Activity in Bitcoin using AI (ML)</h1>
+        <p class="subtitle">AI-powered forensic intelligence. Predict illicit risk, analyze network behavior, and
+            visualize suspicious transaction activity in 3D.</p>
+
+        <div class="error-msg" id="error-message"></div>
+
+        <div class="control-panel">
+            <div class="input-group">
+                <label for="tx_id">Transaction ID (txId)</label>
+                <input type="text" id="tx_id" value="78144215" placeholder="e.g. 78144215">
+            </div>
+            <div class="input-group">
+                <label for="hops">Ego-graph Hops</label>
+                <input type="number" id="hops" value="2" min="1" max="4">
+            </div>
+            <div class="input-group">
+                <label for="max_nodes">Max Nodes</label>
+                <input type="number" id="max_nodes" value="400" min="50" max="800" step="50">
+            </div>
+            <button class="analyze-btn" id="analyze-btn" onclick="analyzeTx()">Analyze</button>
+        </div>
+
+        <div class="loader-wrapper" id="loader">
+            <div class="loader"></div>
+            <div style="font-size: 18px; font-weight: 600; color: #00eaff;">Analyzing Transaction Network...</div>
+        </div>
+
+        <div class="initial-state" id="initial-state">
+            <div class="hero-icon">🔬</div>
+            <h2>Ready for Analysis</h2>
+            <p>Enter a Bitcoin Transaction ID above and adjust the network dimensions to uncover illicit activity,
+                visualize relationships in stunning 3D, and assess risk behaviors.</p>
+        </div>
+
+        <div class="results-container" id="results">
+
+            <h3 class="section-title">📊 Prediction Summary</h3>
+            <div class="stats-grid">
+                <div class="metric-card">
+                    <div class="metric-sub">Transaction ID</div>
+                    <div class="metric-value" id="res-txid" style="color: #fff">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-sub">Illicit Prob</div>
+                    <div class="metric-value" id="res-prob" style="color: #00eaff">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-sub">Risk Bucket</div>
+                    <div class="metric-value" id="res-bucket">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-sub">Degree</div>
+                    <div class="metric-value" id="res-degree" style="color: #e0b0ff">--</div>
+                </div>
+                <div class="metric-card">
+                    <div class="metric-sub">Original Class</div>
+                    <div class="metric-value" id="res-class" style="color: #fff">--</div>
+                </div>
+            </div>
+
+            <div class="charts-row">
+                <div class="chart-container">
+                    <h3 class="section-title">🥧 Ego-Network Risk</h3>
+                    <div id="ego-chart" style="width: 100%; height: 85%;"></div>
+                </div>
+                <div class="chart-container">
+                    <h3 class="section-title">📌 Neighbor Risk</h3>
+                    <div id="neighbor-chart" style="width: 100%; height: 85%;"></div>
+                </div>
+            </div>
+
+            <div class="chart-container large">
+                <h3 class="section-title">🌐 3D Ego Graph</h3>
+                <div id="3d-graph" style="width: 100%; height: 90%;"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const colorMap = {
+            "Safe": "#4da3ff",
+            "Low": "#00e0c7",
+            "Medium": "#ffa41b",
+            "High": "#ff2e63"
+        };
+
+        const classMap = {
+            "Safe": "text-safe",
+            "Low": "text-low",
+            "Medium": "text-medium",
+            "High": "text-high"
+        };
+
+        // --- Init Dashboard ---
+        document.addEventListener("DOMContentLoaded", () => {
+            fetchGlobalRisk();
+        });
+
+        async function fetchGlobalRisk() {
+            try {
+                const res = await fetch('/api/global_risk');
+                const p = await res.json();
+                if (p.success) {
+                    renderGlobalSidebar(p.data);
+                }
+            } catch (e) { console.error("Error fetching global risk", e); }
+        }
+
+        function renderGlobalSidebar(data) {
+            if (!data) return;
+
+            // 1. Render Cards
+            let total = 0;
+            for (let key in data) total += data[key];
+
+            const order = ["Safe", "High", "Low", "Medium"];
+            const sortedKeys = Object.keys(data).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+
+            let html = "";
+            sortedKeys.forEach(k => {
+                const val = data[k];
+                const pct = ((val / total) * 100).toFixed(1);
+                html += `
+                    <div class="metric-card">
+                        <div class="metric-title" style="color: ${colorMap[k] || '#fff'}">${k}</div>
+                        <div class="metric-value">${val.toLocaleString()} <span class="metric-sub">(${pct}%)</span></div>
+                    </div>
+                `;
+            });
+            document.getElementById('global-risk-cards').innerHTML = html;
+
+            // 2. Render Sidebar Chart
+            const x = sortedKeys;
+            const y = sortedKeys.map(k => data[k]);
+            const colors = sortedKeys.map(k => colorMap[k] || '#fff');
+
+            const trace = {
+                x: x, y: y,
+                type: 'bar',
+                text: y.map(v => v.toLocaleString()),
+                textposition: 'outside',
+                marker: {
+                    color: colors,
+                    line: { color: 'rgba(255,255,255,0.5)', width: 1.5 }
+                }
+            };
+
+            const layout = {
+                paper_bgcolor: 'transparent',
+                plot_bgcolor: 'transparent',
+                font: { color: '#fff' },
+                margin: { l: 20, r: 20, t: 20, b: 30 },
+                xaxis: { fixedrange: true },
+                yaxis: { fixedrange: true, visible: false },
+                showlegend: false
+            };
+
+            Plotly.newPlot('global-risk-chart', [trace], layout, { displayModeBar: false });
+        }
+
+        // --- Analysis Function ---
+        async function analyzeTx() {
+            const txid = document.getElementById('tx_id').value.trim();
+            const hops = document.getElementById('hops').value;
+            const maxNodes = document.getElementById('max_nodes').value;
+
+            if (!txid) return;
+
+            // UI states
+            document.getElementById('analyze-btn').disabled = true;
+            document.getElementById('error-message').style.display = 'none';
+            document.getElementById('results').style.display = 'none';
+            document.getElementById('initial-state').style.display = 'none';
+            document.getElementById('loader').style.display = 'flex';
+
+            try {
+                const res = await fetch(`/api/analyze/${txid}?hops=${hops}&max_nodes=${maxNodes}`);
+                const payload = await res.json();
+
+                if (!payload.success) {
+                    showError(payload.error);
+                    return;
+                }
+
+                populateResults(payload.data);
+
+            } catch (err) {
+                showError("Network error or server down.");
+                console.error(err);
+            } finally {
+                document.getElementById('loader').style.display = 'none';
+                document.getElementById('analyze-btn').disabled = false;
+            }
+        }
+
+        function populateResults(data) {
+            document.getElementById('results').style.display = 'flex';
+
+            // 1. Stats Grid
+            const info = data.info;
+            document.getElementById('res-txid').textContent = info.txId;
+            document.getElementById('res-prob').textContent = info.proba_illicit.toFixed(6);
+
+            const bucketEl = document.getElementById('res-bucket');
+            bucketEl.textContent = info.risk_bucket;
+            bucketEl.className = `metric-value ${classMap[info.risk_bucket] || ''}`;
+
+            document.getElementById('res-degree').textContent = info.degree;
+            document.getElementById('res-class').textContent = info.class;
+
+            // 2. Ego Pie Chart
+            renderPieChart('ego-chart', data.ego_counts, "Risk Distribution (Ego)");
+
+            // 3. Neighbor Bar Chart
+            renderBarChart('neighbor-chart', data.nb_counts);
+
+            // 4. Plotly 3D Graph
+            if (data.plot_json) {
+                Plotly.react('3d-graph', data.plot_json.data, data.plot_json.layout);
+            }
+        }
+
+        function renderPieChart(divId, dataObj, title) {
+            if (!dataObj || Object.keys(dataObj).length === 0) {
+                document.getElementById(divId).innerHTML = "<div style='color:var(--text-muted); padding:20px'>No data available</div>";
+                return;
+            }
+
+            const labels = Object.keys(dataObj);
+            const values = Object.values(dataObj);
+            const colors = labels.map(l => colorMap[l] || '#fff');
+
+            const trace = {
+                labels: labels,
+                values: values,
+                type: 'pie',
+                hole: 0.55,
+                textinfo: 'percent',
+                textfont: { color: '#fff', size: 14 },
+                marker: {
+                    colors: colors,
+                    line: { color: 'rgba(255,255,255,0.1)', width: 2 }
+                },
+                hoverinfo: 'label+percent+value'
+            };
+
+            const layout = {
+                paper_bgcolor: 'transparent',
+                plot_bgcolor: 'transparent',
+                font: { color: '#fff' },
+                margin: { l: 10, r: 10, t: 10, b: 30 },
+                showlegend: true,
+                legend: { orientation: 'h', y: -0.1, x: 0.5, xanchor: 'center' },
+                annotations: [{
+                    text: 'EGO',
+                    x: 0.5, y: 0.5,
+                    font: { size: 22, color: 'white' },
+                    showarrow: false
+                }]
+            };
+
+            Plotly.newPlot(divId, [trace], layout, { displayModeBar: false });
+        }
+
+        function renderBarChart(divId, dataObj) {
+            if (!dataObj || Object.keys(dataObj).length === 0) {
+                document.getElementById(divId).innerHTML = "<div style='color:var(--text-muted); padding:20px'>No neighbors found.</div>";
+                return;
+            }
+
+            const order = ["Safe", "High", "Low", "Medium"];
+            const sortedKeys = Object.keys(dataObj).sort((a, b) => order.indexOf(a) - order.indexOf(b));
+
+            const x = sortedKeys;
+            const y = sortedKeys.map(k => dataObj[k]);
+            const colors = sortedKeys.map(k => colorMap[k] || '#fff');
+
+            const trace = {
+                x: x, y: y,
+                type: 'bar',
+                marker: { color: colors, line: { color: 'rgba(255,255,255,0.5)', width: 1.5 } },
+                text: y,
+                textposition: 'auto'
+            };
+
+            const layout = {
+                paper_bgcolor: 'transparent',
+                plot_bgcolor: 'transparent',
+                font: { color: '#fff' },
+                margin: { l: 30, r: 10, t: 10, b: 30 },
+            };
+
+            Plotly.newPlot(divId, [trace], layout, { displayModeBar: false });
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('error-message');
+            el.textContent = "Error: " + msg;
+            el.style.display = 'block';
+        }
+    </script>
+</body>
+
+</html>

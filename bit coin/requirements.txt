@@ -1,0 +1,9 @@
+Flask
+pandas
+numpy
+networkx
+joblib
+plotly
+huggingface_hub
+lightgbm
+scikit-learn

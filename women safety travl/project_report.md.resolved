@@ -1,0 +1,90 @@
+# FINAL YEAR PROJECT REPORT
+**Project Title:** LadyPath - Safe Solo Travel for Women
+
+---
+
+## 1. INTRODUCTION
+
+### Introduction to the system
+LadyPath is a comprehensive web application designed specifically to empower and protect women traveling solo. The system provides an integrated suite of features including safe travel recommendations, community networking, secure rides, safe stays, and an AI-powered safety assistant named LadyBot. Built using modern web technologies like React for the frontend and Node.js with SQLite for the backend, LadyPath aims to provide a seamless and secure digital companion for women navigating new spaces.
+
+### Background of the project
+With the increasing number of women traveling independently for work, education, and leisure, the need for safety-oriented travel tools has grown significantly. Traditional travel apps focus heavily on logistics (booking, routing) but often overlook the nuanced safety concerns that solo female travelers face. LadyPath was conceived to bridge this gap by prioritizing safety, community-driven insights, and immediate access to trusted services.
+
+### Why this project is needed
+Women often have to take extra precautions when traveling solo, such as researching safe neighborhoods, finding verified transportation, and maintaining contact with closed ones. LadyPath centralizes these needs into one cohesive platform. Instead of relying on fragmented information across various forums or generic applications, users can access curated safe spots, community experiences, and an intelligent safety bot within a single ecosystem.
+
+### Current scenario
+Currently, women rely on a mix of generic maps, social media groups, and standard ride-hailing apps. While helpful, these tools lack a unified focus on female safety. Instances of harassment or feeling unsafe during travel remain prevalent because the available digital infrastructure does not proactively cater to women's security requirements.
+
+### Importance of the system
+LadyPath is highly important as it fosters a sense of security and sisterhood. Features like "Snap Safety" and "Sister Spot" guide users to well-lit and secure environments. The "LadyDrive" and "Safe Stays" modules connect users with verified, safe-rated transportation and accommodations. Ultimately, the system encourages female independence and mobility by mitigating the risks associated with solo travel.
+
+---
+
+## 2. OBJECTIVES OF THE PROJECT
+
+### Main objective
+To design and develop a unified, secure platform that enhances the safety and experience of women traveling solo through community-driven insights, AI assistance, and safe service curation.
+
+### Sub-objectives
+1. To implement an interactive dashboard offering curated safe spaces ("Snap Safety") and female-friendly cafes ("Sister Spots").
+2. To develop "LadyBot," an AI-driven safety assistant leveraging the Groq API to provide real-time, context-aware local safety tips.
+3. To facilitate a community hub ("Sisterhood Hub") where women can share real-time experiences, tips, and alerts, backed by a persistent SQLite database.
+4. To integrate a localized safe ride discovery system ("LadyDrive") displaying nearby, well-rated drivers.
+5. To offer a dedicated "Safe Stays" module that lists verified hotels and resorts with corresponding pricing and safety ratings.
+6. To implement a journaling feature ("Post a Blob") for personal reflections and experience sharing.
+
+---
+
+## 3. PROBLEM DEFINITION
+
+### Existing system
+The existing travel ecosystem consists of disjointed applications constraint to single functions. For instance, generic ride-hailing apps, standard hotel booking websites, and scattered safety advice on social media groups or blogs.
+
+### Problems in existing system
+- **Lack of specialized safety metrics:** Standard apps do not filter locations, rides, or hotels based on specific safety parameters required by women.
+- **Fragmented information:** Users must switch between multiple applications to plan a trip, verify safety, and communicate with community members.
+- **Absence of real-time intelligent safety advice:** Traditional systems lack a localized AI assistant dedicated solely to female travel security.
+- **No dedicated community space:** Generic travel forums are often unmoderated or lack a focused, supportive environment for women to share vulnerable safety concerns.
+
+### Why automation is needed
+Automating the curation of safe spots and aggregating community advice into a centralized platform reduces the cognitive load on the user. Instead of manually verifying every destination, the system provides immediate, AI-backed, and community-verified data, allowing users to make swift and safe decisions effortlessly.
+
+---
+
+## 4. FEASIBILITY STUDY
+
+### 4.1 Technical Feasibility
+The project utilizes accessible and robust technologies that ensure technical viability:
+- **Technologies Used:** React.js (Frontend UI), Tailwind CSS (Styling), Node.js and Express.js (Backend API), SQLite (Local Database), Groq API (AI Integration via LLaMA 3.3).
+- **Hardware Requirements:** Minimum configuration includes a Dual-Core Processor, 4GB RAM, and 50MB free storage space.
+- **Software Requirements:** Operating System (Windows/macOS/Linux), Node.js environment, Modern Web Browser (Chrome/Firefox/Safari).
+
+### 4.2 Operational Feasibility
+The system is highly feasible operationally. The user interface is designed with a "mobile-first" approach, featuring a persistent bottom navigation bar. Icons and visual cues (like Lucide React icons) and color taxonomies ensure high operational ease of use and fluid user interaction without a steep learning curve.
+
+### 4.3 Economic Feasibility
+- **Cost effectiveness:** The application relies entirely on open-source frameworks (React, Node, Express, SQLite) minimizing licensing costs. 
+- **Maintenance cost:** The use of SQLite for data persistence implies zero overhead for database hosting during the initial phases, keeping maintenance costs extremely low.
+
+---
+
+## 5. SYSTEM ANALYSIS
+
+### Overview of the system
+The LadyPath system is a 3-tier web application. The presentation layer handles cross-platform UI rendering via React, the logic layer manages API routing via Express, and the data layer persists community messages and journal entries using SQLite.
+
+### Existing System vs. Proposed System
+| Feature | Existing System | Proposed System (LadyPath) |
+|---------|-----------------|----------------------------|
+| Focus | General Travel / Logistics | Dedicated to Solo Women's Safety |
+| AI Integration | Missing or generic chatbots | LadyBot: specialized safety AI |
+| Community | Fragmented networks | Built-in "Sisterhood Hub" |
+| Location Curation | Generic ratings | Handpicked "Snap Safety" spots |
+
+### Advantages of proposed system
+- Centralized safety-oriented travel services.
+- Real-time community engagement via the Hub.
+- On-demand AI consultations without relying on external websites.
+- Aesthetic, calming UI designed to reduce travel anxiety and improve user retention.

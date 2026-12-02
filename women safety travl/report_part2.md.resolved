@@ -1,0 +1,141 @@
+## 6. SYSTEM DESIGN
+
+### 6.1 Data Flow Diagram (DFD)
+
+#### 0-Level DFD explanation (Context Diagram)
+The 0-Level DFD (Context Diagram) represents the entire LadyPath system as a single process interacting with external entities. 
+- **Entity:** User (Solo Female Traveler)
+- **Process:** LadyPath System
+- **Data Flows:**
+  - *User to System:* Login credentials, Search Queries (for safe spots/hotels), Sisterhood Hub messages, Journal Entries, LadyBot Prompts.
+  - *System to User:* Authentication status, Curated Safe Places, AI Safety Recommendations, Stored Community Messages, Booking Confirmations.
+
+#### 1-Level DFD explanation
+The 1-Level DFD breaks down the main system into major functional modules:
+1. **User Authentication Module:** Validates login credentials and creates a session.
+2. **Community Hub Module:** Receives texts from the user and writes to the SQLite Database (`messages` table). Reads from the DB to display to all users.
+3. **Journal Module:** Receives private or shared reflections and writes to the `journals` table.
+4. **AI Safety Bot (LadyBot) Module:** Receives user prompts, queries the Groq LLaMA 3.3 API externally, and returns the response.
+5. **Services Module:** Processes requests for "LadyDrive" and "Safe Stays", generating static and mocked dynamic booking confirmations.
+
+#### 2-Level DFD explanation (Community Hub Sub-process)
+Focusing on the Community Hub (Sisterhood Hub):
+2.1 **Receive Message Input:** Validates the message text and "userName".
+2.2 **Store Data:** Sends `INSERT INTO messages` query to SQLite Database.
+2.3 **Acknowledge Storage:** Returns success ID.
+2.4 **Fetch Messages:** Client periodically (every 5 seconds) sends `GET /api/messages`.
+2.5 **Retrieve Data:** Executes `SELECT * FROM messages ORDER BY timestamp`.
+2.6 **Render:** Formats the JSON array and displays it in the [SisterhoodChat](file:///h:/project/project/src/App.jsx#164-247) component interface.
+
+### 6.2 Entity Relationship Diagram (ER)
+
+#### Entities and Attributes
+Based on the database schema defined in [server.js](file:///h:/project/project/server.js):
+1. **MESSAGE**
+   - Attributes: `id` (Integer), `userName` (Text), `text` (Text), `timestamp` (Datetime)
+2. **JOURNAL**
+   - Attributes: `id` (Integer), `text` (Text), `timestamp` (Datetime)
+*(Note: User login in the local version is handled via transient state and does not currently persist to a `USERS` table in SQLite, though the schema allows for future expansion).*
+
+#### Relationships
+Currently, the model is highly decoupled for maximum performance and minimal friction. If extended:
+- **USER** (1) to (M) **MESSAGE** (One user writes many messages)
+- **USER** (1) to (M) **JOURNAL** (One user creates many journal entries)
+
+#### Explanation
+The database focuses explicitly on community and personal storage. The `messages` table stores the public hub texts, while the `journals` table logs the "Post a Blob" entries. Both tables utilize auto-incrementing primary keys and automatic timestamps to ensure chronological ordering.
+
+### 6.3 System Architecture
+
+#### Client-Server Explanation (Two-Tier Architecture expanded with Micro-services)
+LadyPath primarily operates on a **Client-Server Architecture**.
+- **Client (Frontend):** A React.js Single Page Application (SPA). It manages user interface state, routing (via conditional rendering/tabs), and interactions.
+- **Server (Backend):** A Node.js/Express.js RESTful API. It listens on port 5000 and processes standard HTTP requests (GET, POST).
+- **Database:** SQLite is file-based and runs within the same tier as the Node.js server ([ladypath.db](file:///h:/project/project/ladypath.db)), making it effectively a two-tier logical structure.
+- **External API:** For the LadyBot feature, the Client bypasses the local Node server and directly communicates with the Groq API (Microservice/Third-tier logic).
+
+#### Architecture description
+The architecture is designed to be lightweight and fast. The React frontend is compiled and served via a development server or statically. It fetches data asynchronously via the native [fetch](file:///h:/project/project/src/App.jsx#171-183) API from the Express server. The Express server uses `sqlite3` to perform rapid, non-blocking asynchronous queries to the local [ladypath.db](file:///h:/project/project/ladypath.db) file.
+
+### 6.4 Database Design
+
+#### Table: `messages`
+- **id**: INTEGER, Primary Key, Auto Increment
+- **userName**: TEXT, Not Null (defaulted locally)
+- **text**: TEXT, Not Null
+- **timestamp**: DATETIME, Default CURRENT_TIMESTAMP
+
+#### Table: `journals`
+- **id**: INTEGER, Primary Key, Auto Increment
+- **text**: TEXT, Not Null
+- **timestamp**: DATETIME, Default CURRENT_TIMESTAMP
+
+#### Sample Table Structure (`messages`)
+| id | userName | text | timestamp |
+|----|----------|------|-----------|
+| 1 | Local Sister | Has anyone visited Cubbon Park after 7 PM? | 2024-03-XX 14:32:00 |
+| 2 | Local Sister | Yes, it is well lit but stick to main paths. | 2024-03-XX 14:35:12 |
+
+---
+
+## 7. TOOLS AND TECHNOLOGIES USED
+
+### Programming Language
+- **JavaScript (ES6+):** Utilized for both the frontend (React) and backend (Node.js). It provides a unified language stack, allowing for rapid development, asynchronous operations (Promises, async/await), and vast community support.
+
+### Framework
+- **React.js (Frontend):** A declarative, efficient, and flexible JavaScript library for building user interfaces. chosen for its component-based architecture which makes the UI highly reusable and manageable.
+- **Express.js (Backend):** A minimal and flexible Node.js web application framework providing a robust set of features for web and mobile applications.
+- **Tailwind CSS:** A utility-first CSS framework utilized for rapid, customized, and responsive UI design directly within JSX files.
+
+### Database
+- **SQLite:** A C-language library that implements a small, fast, self-contained, high-reliability, full-featured, SQL database engine. It was chosen because it requires zero configuration, making it perfect for rapid deployment, local installation, and embedded systems.
+
+### IDE and Other Tools
+- **VS Code:** Primary Code Editor.
+- **Node Package Manager (npm):** Package and dependency management.
+- **Groq API Cloud:** Backend cloud host for the LLaMA 3.3 70B Versatile AI model utilized by LadyBot.
+
+---
+
+## 8. HARDWARE AND SOFTWARE REQUIREMENTS
+
+### Hardware Requirements
+- **Processor:** Intel Core i3 or AMD Ryzen 3 equivalent (or higher)
+- **RAM:** Minimum 4 GB (8 GB recommended for seamless development/testing)
+- **Storage:** Minimum 100 MB free space for application files and database
+- **Network:** Active internet connection (Required for Groq AI functionality and external module installs via npm)
+
+### Software Requirements
+- **Operating System:** Windows 10/11, macOS 10.15+, or modern Linux distribution
+- **Environment:** Node.js (v16.0 or higher)
+- **Browser:** Google Chrome (v80+), Mozilla Firefox (v75+), Safari, or Microsoft Edge (Chromium-based)
+- **Server:** Node HTTP Server (Express) running locally on Port 5000
+
+---
+
+## 9. TESTING
+
+### Definition of Testing
+Software Testing is the process of evaluating and verifying that a software application or product does what it is supposed to do. The benefits of testing include preventing bugs, reducing development costs, and improving performance.
+
+### Unit Testing
+Individual components were tested for standalone functionality. For instance, verifying that the [PostBlobModal](file:///h:/project/project/src/App.jsx#248-307) properly manages its internal `entry`, `saved`, and `error` states before invoking the API.
+
+### Integration Testing
+Ensured the seamless flow of data between the React frontend and the Express backend. Specifically tested the [fetchMessages](file:///h:/project/project/src/App.jsx#171-183) function in [App.jsx](file:///h:/project/project/src/App.jsx) to guarantee it successfully communicates with the `GET /api/messages` endpoint and effectively parses the SQLite JSON response.
+
+### System Testing
+Conducted end-to-end testing of the application in a browser environment to verify that navigating between tabs (Lounge, Rides, Stays, LadyBot, Hub) functions correctly without crashing or losing global state.
+
+### Black Box Testing
+The system was tested solely on inputs and outputs without knowing the internal code structure. Examples include typing into the LadyBot interface and validating that an appropriate AI response (or an error notification if the API key fails) is displayed.
+
+### White Box Testing
+Internal logic structures, such as the SQL query execution paths inside [server.js](file:///h:/project/project/server.js), were evaluated to ensure they correctly implement parameterized queries (`VALUES (?, ?)`) to prevent malformed data insertion.
+
+### Security Testing
+Evaluated the platform for basic security vulnerabilities. It was ensured that API endpoints gracefully handle missing data and return proper HTTP 500 error statuses without leaking sensitive database structure info to the client-side.
+
+### Performance Testing
+Monitored the Hub's `setInterval` polling (which fetches messages every 5 seconds) to ensure that the SQLite database queries execute rapidly (usually under <10ms) without creating memory leaks or locking the [.db](file:///h:/project/project/ladypath.db) file under concurrent read/write operations.

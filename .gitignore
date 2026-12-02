@@ -1,0 +1,37 @@
+# Dependencies & virtual environments
+node_modules/
+.venv/
+venv/
+env/
+.env/
+
+# Unsplit large model weights (tracked via model_parts/ + reassemble_model.py)
+*.safetensors
+training_args.bin
+
+# Python cache
+__pycache__/
+*.pyc
+*.pyo
+
+# Compiled output, caches & logs
+dist/
+dist-ssr/
+women safety travl/build/
+.local/
+.cache/
+*.tsbuildinfo
+*.log
+npm-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# Editor & OS files
+.vscode/*
+!.vscode/extensions.json
+.idea/
+.DS_Store
+Thumbs.db
+.env
+.env.*
+!.env.example
